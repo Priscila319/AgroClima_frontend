@@ -34,7 +34,6 @@ function normalizeMetricName(value) {
   return String(value).toLowerCase().replaceAll('_', '');
 }
 
-// Únicas métricas tratadas pelo canal ThingSpeak: temperatura (field1) e umidade (field2).
 const METRIC_ALIASES = {
   temperature: ['temperature', 'temperaturec', 'tempc', 'temp'],
   humidity: ['humidity', 'relativehumidity', 'airhumidity'],
@@ -42,6 +41,25 @@ const METRIC_ALIASES = {
 
 const RISK_LABELS = { LOW: 'Baixo', MODERATE: 'Moderado', HIGH: 'Alto', INSUFFICIENT_DATA: 'Sem dados' };
 const RISK_TONES = { LOW: 'success', MODERATE: 'warning', HIGH: 'danger', INSUFFICIENT_DATA: 'neutral' };
+
+function compactForecastModel(forecast) {
+  if (!forecast?.available) return 'Não configurado';
+  const raw = String(forecast.model || '').toLowerCase();
+  if (raw.startsWith('random_forest')) return 'Random Forest';
+  if (raw.startsWith('gradient_boosting')) return 'Gradient Boost';
+  if (raw.startsWith('holt-winters')) return 'Holt-Winters';
+  if (raw.startsWith('holt-amortecido')) return 'Holt amortecido';
+  if (raw.startsWith('regressao-linear')) return 'Regressão linear';
+  return forecast.modelKind === 'ml' ? 'Machine Learning' : 'Estatístico';
+}
+
+function compactForecastMeta(forecast) {
+  if (!forecast?.available) return 'Aguardando histórico diário';
+  const raw = String(forecast.model || '');
+  const windowMatch = raw.match(/-(\d+d)$/i);
+  const kind = forecast.modelKind === 'ml' ? 'Machine learning' : 'Projeção estatística';
+  return windowMatch ? `${kind} · base ${windowMatch[1]}` : kind;
+}
 
 function metricEntry(climate, requested) {
   const metrics = climate?.metrics || {};
@@ -282,14 +300,14 @@ export function forecastsPage({ variety, forecast, climate, agronomy }) {
   });
 
   return page(
-    pageHeader({ title: 'Previsões', subtitle: `Projeção climática da estação e estimativa de colheita para suas plantações.`, variety }),
+    pageHeader({ title: 'Previsões', subtitle: 'Projeção climática da estação e estimativa de colheita para suas plantações.', variety }),
     metricsGrid([
-      { icon: 'quality', label: 'Modelo climático', value: available ? (forecast.model || 'Ativo') : 'Não configurado', meta: forecast?.message || 'Sem predições', tone: 'blue' },
+      { icon: 'quality', label: 'Modelo climático', value: available ? compactForecastModel(forecast) : 'Não configurado', meta: compactForecastMeta(forecast), tone: 'blue' },
       { icon: 'clock', label: 'Horizonte', value: available ? `${forecast.predictions.length} dia(s)` : '—', meta: 'Projeção da estação', tone: 'purple' },
       { icon: 'thermo', label: 'Temperatura atual', value: formatMetric(temperature), meta: 'Leitura observada, não previsão', tone: 'orange' },
       { icon: 'trend', label: 'Previsões disponíveis', value: available ? 'Sim' : 'Não', meta: available ? 'Calculado no serviço Python' : 'Aguardando histórico mínimo (7 dias)', tone: available ? 'green' : 'orange' },
     ], 'four'),
-    html`<div class="grid-main">${chartCard({ title: 'Leituras observadas', subtitle: 'Série climática real; não representa previsão', content: lineChart({ data: tempSeries.values, labels: tempSeries.labels }) })}${available ? card(html`<div class="insight-mark">${icon('model')}</div><span class="overline">Projeção climática</span><h3>${forecast.model}</h3><ul>${forecast.predictions.map((item) => html`<li><strong>${formatIsoDate(item.date || item.timestamp)}</strong> · ${formatNumber(item.temperature)} °C · ${formatNumber(item.humidity)}% UR</li>`)}</ul>`, 'insight-card') : unavailableAnalysis('Previsões climáticas indisponíveis', forecast?.message || 'Acumule ao menos 7 dias completos para projeção climática.')}</div>`,
+    html`<div class="grid-main">${chartCard({ title: 'Leituras observadas', subtitle: 'Série climática real; não representa previsão', content: lineChart({ data: tempSeries.values, labels: tempSeries.labels }) })}${available ? card(html`<div class="insight-mark">${icon('model')}</div><span class="overline">Projeção climática</span><h3>${compactForecastModel(forecast)}</h3><p>${compactForecastMeta(forecast)} (${forecast.model})</p><ul>${forecast.predictions.map((item) => html`<li><strong>${formatIsoDate(item.date || item.timestamp)}</strong> · ${formatNumber(item.temperature)} °C · ${formatNumber(item.humidity)}% UR</li>`)}</ul>`, 'insight-card') : unavailableAnalysis('Previsões climáticas indisponíveis', forecast?.message || 'Acumule ao menos 7 dias completos para projeção climática.')}</div>`,
     sectionHead({ title: 'Previsão de colheita por plantação', subtitle: 'Calculada por soma térmica (Graus-Dia / GDD) desde a data de início de cada plantio.' }),
     agronomyCards.length ? html`<div class="agronomy-grid">${agronomyCards}</div>` : unavailableAnalysis('Sem previsão de colheita', agronomy?.message || 'Cadastre uma plantação em Minhas Plantações para acompanhar a estimativa.'),
   );
