@@ -25,15 +25,15 @@
 .sync-strip { min-height: 43px; border-radius: 10px; background: #edf7f2; border: 1px solid #d8ede2; padding: 0 14px; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; color: var(--green); font-size: 0.6875rem; }
 .sync-strip > div { display: flex; align-items: center; gap: 7px; }
 .sync-strip div span { color: var(--muted); margin-left: 5px; }
-.metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px; }
-.metrics-grid.four { grid-template-columns: repeat(4, 1fr); }
-.metric { min-height: 117px; display: flex; align-items: flex-start; gap: 12px; padding: 17px; }
+.metrics-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.metrics-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.metric { min-height: 117px; display: flex; align-items: flex-start; gap: 12px; padding: 17px; overflow: hidden; }
 .metric-icon,.pipe-icon { width: 37px; height: 37px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; background: var(--mint); color: var(--green); }
 .tone-orange { background: #fff1e7!important; color: var(--orange)!important; }.tone-blue { background: var(--blue-soft)!important; color: var(--blue)!important; }.tone-purple { background: #f1ecf9!important; color: var(--purple)!important; }.tone-green { background: var(--mint)!important; color: var(--green)!important; }
-.metric-copy { display: flex; flex-direction: column; min-width: 0; }
-.metric-copy > span { color: var(--muted); font-size: 0.625rem; margin-bottom: 5px; }
-.metric-copy strong { color: var(--forest-2); font-family: var(--font-heading, "Manrope", sans-serif); font-size: 1.1875rem; letter-spacing: -.5px; white-space: nowrap; }
-.metric-copy small { margin-top: 8px; color: var(--green); font-size: 0.5625rem; }
+.metric-copy { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.metric-copy > span { color: var(--muted); font-size: 0.625rem; margin-bottom: 5px; overflow-wrap: break-word; }
+.metric-copy strong { color: var(--forest-2); font-family: var(--font-heading, "Manrope", sans-serif); font-size: clamp(0.95rem, 1.15vw, 1.1875rem); line-height: 1.22; letter-spacing: -.4px; overflow-wrap: break-word; word-break: break-word; }
+.metric-copy small { margin-top: 8px; color: var(--green); font-size: 0.5625rem; line-height: 1.4; overflow-wrap: break-word; }
 .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
 .grid-main { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(280px,.7fr); gap: 16px; margin-bottom: 16px; }
 .chart-card { padding: 19px 20px 15px; min-height: 295px; }
@@ -56,7 +56,7 @@
 .recommend.logistics::before { background: var(--blue); }
 .recommend-icon { width: 39px; height: 39px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 11px; background: var(--mint); color: var(--green); }
 .logistics .recommend-icon { background: var(--blue-soft); color: var(--blue); }
-.recommend-main { flex: 1; }
+.recommend-main { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .overline { color: var(--green); font-size: 0.5625rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .recommend h3 { font-size: 0.875rem; margin-top: 4px; }
 .recommend-date { font-family: var(--font-heading, "Manrope", sans-serif); color: var(--forest); font-size: 1.125rem; font-weight: 800; margin: 6px 0; }
@@ -64,7 +64,7 @@
 .confidence { margin-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 5px; font-size: 0.5625rem; color: var(--muted); }
 .confidence > div { grid-column: 1/-1; height: 5px; border-radius: 5px; background: #e9efec; overflow: hidden; }
 .confidence i { display: block; height: 100%; background: var(--green); }
-.recommend-tags { display: flex; gap: 6px; margin-top: 12px; }
+.recommend-tags { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
 .btn { min-height: 38px; border: 1px solid transparent; border-radius: var(--btn-radius, 9px); padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
 .btn-primary { background: var(--btn-primary-bg, var(--green)); color: var(--btn-primary-text, #ffffff); box-shadow: 0 5px 12px rgba(22,124,85,.15); }.btn-primary:hover { background: var(--green-strong, #116d4a); }
 .btn-secondary { background: white; border-color: var(--line); color: var(--forest); }.btn-secondary:hover { background: var(--canvas); }
