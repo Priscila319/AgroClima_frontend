@@ -21,15 +21,11 @@ export function normalizeUser(user) {
 }
 
 export async function loadWorkspaceData(user) {
-  // Cada recurso só é solicitado quando o usuário tem a permissão correspondente.
-  // As permissões vêm da API (login/me); a API revalida cada endpoint de qualquer forma.
   const permissions = new Set(Array.isArray(user?.permissionKeys) ? user.permissionKeys : []);
   const can = (key) => permissions.has(key);
   const result = {};
   const requests = [
     ['varieties', () => apiGet('java', '/api/varieties')],
-    // Identidade visual, tema e design tokens: disponíveis a qualquer usuário autenticado.
-    // Quem tem settings.manage recebe o documento completo; os demais, a visão pública.
     ['settings', () => apiGet('java', can('settings.manage') ? '/api/settings' : '/api/settings/public')],
   ];
   if (can('plantations.manage') || can('plantations.read.all')) requests.push(['plantations', () => apiGet('java', '/api/plantations')]);
@@ -65,14 +61,20 @@ export async function loadPageData(page, roleKey, permissionKeys = [], period) {
   const permissions = new Set(Array.isArray(permissionKeys) ? permissionKeys : []);
   const canReadPlantations = permissions.has('plantations.manage') || permissions.has('plantations.read.all');
   const canReadMonitoring = permissions.has('monitoring.view');
+  const canReadAnalytics = permissions.has('analytics.view');
   const windowQuery = periodWindowQuery(period);
   const requests = [];
   const add = (name, service, path) => requests.push([name, () => apiGet(service, path)]);
   if (page === 'Histórico' || page === 'Relatórios') add('plantationHistory', 'java', '/api/plantations/history');
   if (page === 'Relatórios' && key === 'ANALYST') add('analystDashboard', 'python', `/api/v1/dashboard/analyst${windowQuery}`);
   if (['Visão Geral', 'Dashboard Analítico', 'Dashboard Admin'].includes(page)) {
-    if (page === 'Dashboard Analítico') add('analystDashboard', 'python', `/api/v1/dashboard/analyst${windowQuery}`);
-    else add('dashboard', 'python', '/api/v1/dashboard/summary');
+    if (page === 'Dashboard Analítico') {
+      add('analystDashboard', 'python', `/api/v1/dashboard/analyst${windowQuery}`);
+      if (canReadAnalytics) add('forecast', 'python', '/api/v1/models/forecast');
+      if (canReadMonitoring && windowQuery) add('climate', 'python', climatePathForPeriod(period));
+    } else {
+      add('dashboard', 'python', '/api/v1/dashboard/summary');
+    }
     if (page === 'Visão Geral' && canReadMonitoring && windowQuery) {
       add('climate', 'python', climatePathForPeriod(period));
     }
