@@ -5,6 +5,7 @@ import { barChart, chartLegend, donutChart, lineChart } from '../../components/c
 import { pageHeader } from '../../components/page-header.js';
 import { readingsTable, tableWrapper } from '../../components/tables.js';
 import { VARIETIES } from '../../data/varieties.js';
+import { pointLabel, seriesSpanMs } from '../../config/periods.js';
 import { page } from './page-layout.js';
 
 const number = (value, digits = 1) => value === null || value === undefined || !Number.isFinite(Number(value))
@@ -23,16 +24,38 @@ function metricSeries(climate, key) {
   const entry = metricEntry(climate, key);
   if (!entry) return { values: [], labels: [] };
   const [name] = entry;
+  const series = climate?.series || [];
+  const spanMs = seriesSpanMs(series);
   const values = [];
   const labels = [];
-  (climate?.series || []).forEach((point) => {
+  series.forEach((point) => {
     const raw = point.values?.[name];
     if (raw === null || raw === undefined || !Number.isFinite(Number(raw))) return;
     values.push(Number(raw));
-    const date = new Date(point.timestamp);
-    labels.push(Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(date));
+    labels.push(pointLabel(point.timestamp, spanMs));
   });
   return { values, labels };
+}
+
+function compactModelLabel(forecast) {
+  if (!forecast?.available) return 'Indisponível';
+  const raw = String(forecast.model || '').toLowerCase();
+  if (raw.startsWith('random_forest')) return 'Random Forest';
+  if (raw.startsWith('gradient_boosting')) return 'Gradient Boost';
+  if (raw.startsWith('holt-winters')) return 'Holt-Winters';
+  if (raw.startsWith('holt-amortecido')) return 'Holt amortecido';
+  if (raw.startsWith('regressao-linear')) return 'Regressão linear';
+  return forecast.modelKind === 'ml' ? 'Machine Learning' : 'Estatístico';
+}
+
+function compactModelMeta(forecast) {
+  if (!forecast?.available) return 'Aguardando histórico diário';
+  const raw = String(forecast.model || '');
+  const windowMatch = raw.match(/-(\d+d)$/i);
+  const kind = forecast.modelKind === 'ml' ? 'Machine learning' : 'Modelo estatístico';
+  const horizon = forecast.predictions?.length || forecast.horizonDays;
+  if (horizon && windowMatch) return `${kind} · ${windowMatch[1]} (${horizon}d)`;
+  return horizon ? `${kind} · horizonte ${horizon}d` : kind;
 }
 
 function pipelineHealth(sources = [], quality = null, forecast = null) {
@@ -43,7 +66,7 @@ function pipelineHealth(sources = [], quality = null, forecast = null) {
     { name: 'API Java e persistência', detail: javaSource?.message || 'Origem de usuários e plantações', icon: 'database', available: javaSource?.available },
     { name: 'Leituras climáticas', detail: climateSource?.configured ? climateSource.message : 'ThingSpeak não configurado', icon: 'cloud', available: climateSource?.available },
     { name: 'Qualidade das leituras', detail: quality?.available ? `${quality.totalRecords} registros avaliados` : 'Sem amostras no período', icon: 'quality', available: quality?.available },
-    { name: 'Modelo preditivo', detail: forecast?.available ? (forecast.model || 'Modelo conectado') : 'Nenhum modelo configurado', icon: 'model', available: forecast?.available },
+    { name: 'Modelo preditivo', detail: forecast?.available ? `${compactModelLabel(forecast)} · ${compactModelMeta(forecast)}` : 'Nenhum modelo disponível', icon: 'model', available: forecast?.available },
   ];
   return card(
     html`${sectionHead({ title: 'Estado das fontes de dados', subtitle: 'Situação reportada pelos serviços; itens sem fonte não são simulados.' })}<div class="pipeline-list">${items.map((item) => html`<div><div class="pipe-icon tone-${item.available ? 'green' : 'orange'}">${icon(item.icon)}</div><div><strong>${item.name}</strong><span>${item.detail}</span></div>${badge(item.available ? 'Disponível' : 'Indisponível', item.available ? 'success' : 'warning')}</div>`)}</div>`,
@@ -51,9 +74,9 @@ function pipelineHealth(sources = [], quality = null, forecast = null) {
   );
 }
 
-export function analyticsDashboardPage({ analystDashboard, dashboard, forecast }) {
+export function analyticsDashboardPage({ analystDashboard, dashboard, climate: periodClimate, forecast }) {
   const summary = analystDashboard?.summary || dashboard;
-  const climate = summary?.climate;
+  const climate = periodClimate || summary?.climate;
   const quality = analystDashboard?.quality;
   const temperature = metricEntry(climate, 'temperature')?.[1];
   const tempSeries = metricSeries(climate, 'temperature');
@@ -82,7 +105,7 @@ export function analyticsDashboardPage({ analystDashboard, dashboard, forecast }
       { icon: 'database', label: 'Registros climáticos', value: number(climate?.records || 0, 0), meta: climate?.available ? 'Leituras persistidas e agregadas' : 'Sem leituras no período' },
       { icon: 'cloud', label: 'Última captura', value: climate?.latestAt ? new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' }).format(new Date(climate.latestAt)) : '—', meta: climate?.channelId ? `Canal ${climate.channelId}` : 'Canal não configurado', tone: 'blue' },
       { icon: 'quality', label: 'Completude', value: quality?.completenessPercent == null ? '—' : `${number(quality.completenessPercent)}%`, meta: totalQuality ? `${number(totalQuality, 0)} registros avaliados` : 'Sem amostras', tone: 'green' },
-      { icon: 'model', label: 'Modelo preditivo', value: forecast?.available ? (forecast.model || 'Ativo') : 'Não configurado', meta: forecast?.message || 'Nenhuma estimativa gerada', tone: 'purple' },
+      { icon: 'model', label: 'Modelo preditivo', value: compactModelLabel(forecast), meta: compactModelMeta(forecast), tone: forecast?.available ? 'purple' : 'orange' },
       { icon: 'leaf', label: 'Plantações', value: number(summary?.plantations?.totalPlantations || 0, 0), meta: `${number(summary?.plantations?.totalPlants || 0, 0)} plantas registradas`, tone: 'orange' },
     ]),
     html`<div class="grid-main">${chartCard({ title: 'Temperatura observada', subtitle: 'Leituras recebidas pela API · °C', legend: temperature ? `${number(temperature.current)} ${temperature.unit || '°C'}` : 'Sem leitura', content: html`${chartLegend([{ tone: 'green', label: 'Observado' }])}${lineChart({ data: tempSeries.values, labels: tempSeries.labels })}` })}${integrity}</div>`,
