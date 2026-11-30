@@ -1,0 +1,64 @@
+name: CI/CD Frontend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Executar testes automatizados
+        run: npm test
+
+      - name: Gerar build de produção (Vite)
+        run: npm run build
+
+  deploy:
+    # Deploy automático somente a partir da branch principal, depois que build e testes passam.
+    needs: build-test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Instalar dependências e gerar build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Publicar no Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
+            echo "NETLIFY_AUTH_TOKEN ou NETLIFY_SITE_ID não configurado"; exit 1
+          fi
+          npx --yes netlify-cli deploy --prod --dir=dist
+
+      - name: Verificar saúde do frontend publicado
+        run: |
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" https://agroclimacloud.netlify.app)
+            [ "$code" = "200" ] && exit 0
+            sleep 5
+          done
+          echo "Frontend não respondeu HTTP 200 em https://agroclimacloud.netlify.app"; exit 1
