@@ -52,7 +52,7 @@ jobs:
           if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
             echo "NETLIFY_AUTH_TOKEN ou NETLIFY_SITE_ID não configurado"; exit 1
           fi
-          npx --yes netlify-cli deploy --prod --dir=dist
+          npx --yes netlify-cli deploy --prod --no-build --dir=dist --auth "$NETLIFY_AUTH_TOKEN" --site "$NETLIFY_SITE_ID"
 
       - name: Verificar saúde do frontend publicado
         run: |
