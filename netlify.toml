@@ -1,0 +1,34 @@
+# Infraestrutura como código do Frontend (Netlify).
+# Define o build estático com Vite, cabeçalhos de segurança e proxy reverso same-origin para as APIs no Render.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[redirects]]
+  from = "/api/java/*"
+  to = "https://agroclima-backend-java-1.onrender.com/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/python/*"
+  to = "https://agroclima-backend-python.onrender.com/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
