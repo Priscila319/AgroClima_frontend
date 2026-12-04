@@ -1,6 +1,30 @@
-# AgroClima Cloud — desenvolvimento local
+# AgroClima Cloud
 
-Aplicação web com frontend JavaScript, API de domínio Spring Boot, serviço analítico FastAPI e MySQL Server local (administrável pelo MySQL Workbench). O ambiente de desenvolvimento usa **somente serviços locais**: não precisa de domínio, hospedagem, Railway, Render, AWS, Azure, Vercel ou Docker. ThingSpeak é a única integração externa opcional em tempo de execução.
+Aplicação web com frontend JavaScript, API de domínio Spring Boot, serviço analítico FastAPI e MySQL.
+
+## Acesso rápido ao ambiente publicado (Produção)
+
+> **Importante — acordar o Render antes de acessar:**
+> Os dois serviços de back-end estão hospedados no plano gratuito do **Render** e entram em suspensão (hibernação) após períodos de inatividade. Antes de fazer login no front-end, abra os dois links de back-end abaixo no navegador (ou aguarde cerca de 30 a 60 segundos na primeira requisição) para **acordar os servidores**; caso contrário, o login e o carregamento dos dados poderão falhar ou demorar até os serviços iniciarem.
+
+### Links da aplicação
+
+- **Front-end (Netlify):** <https://agroclimacloud.netlify.app/>
+- **Back-end em Java (Render):** <https://agroclima-backend-java-1.onrender.com>
+- **Back-end em Python (Render):** <https://agroclima-backend-python.onrender.com>
+
+### Credenciais de acesso (demonstração)
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| **Produtor** | `produtor@agroclima.com` | `produtor123` |
+| **Analista** | `analista@agroclima.com` | `analista123` |
+
+---
+
+## Desenvolvimento local
+
+O ambiente de desenvolvimento local usa **somente serviços locais**: não precisa de domínio, hospedagem, Railway, Render, AWS, Azure, Vercel ou Docker. ThingSpeak é a única integração externa opcional em tempo de execução.
 
 O navegador chama caminhos same-origin (`/api/java` e `/api/python`); o proxy do Vite encaminha as chamadas para as APIs locais. As fontes DM Sans e Manrope são empacotadas no frontend, e os arquivos Swagger UI do Python são servidos pela própria API; a documentação não depende de CDN.
 
